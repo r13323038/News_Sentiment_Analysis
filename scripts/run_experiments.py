@@ -111,6 +111,18 @@ def main() -> None:
     )
     results["models"]["Original FinBERT"] = orig_metrics
 
+    # Map test sentences to official Financial PhraseBank annotator-agreement tiers when available
+    test_tiers: list[str] | None = None
+    if data_source.startswith("huggingface:takala/financial_phrasebank"):
+        df100, _ = load_financial_phrasebank("sentences_allagree")
+        df75, _ = load_financial_phrasebank("sentences_75agree")
+        df66, _ = load_financial_phrasebank("sentences_66agree")
+        s100, s75, s66 = set(df100["text"]), set(df75["text"]), set(df66["text"])
+        test_tiers = [
+            "100%" if t in s100 else "75-99%" if t in s75 else "66-74%" if t in s66 else "50-65%"
+            for t in splits.test["text"]
+        ]
+
     error_analyses: dict[str, Any] = {
         "Original FinBERT": build_error_analysis(
             texts=splits.test["text"],
@@ -118,6 +130,7 @@ def main() -> None:
             y_pred=orig_pred_df["predicted_id"].to_numpy(),
             probabilities=orig_probs,
             mapping=orig_predictor.mapping,
+            agreement_tiers=test_tiers,
             top_k=15,
         )
     }
@@ -148,6 +161,7 @@ def main() -> None:
             y_pred=ft_out["test_predictions"],
             probabilities=ft_out["test_probabilities"],
             mapping=ft_out["mapping"],
+            agreement_tiers=test_tiers,
             top_k=15,
         )
         (metrics_dir / "training_history.json").write_text(

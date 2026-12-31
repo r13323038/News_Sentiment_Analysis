@@ -9,6 +9,28 @@
       "positive -> negative": 3,
       "negative -> positive": 1
     },
+    "by_agreement_tier": {
+      "100%": {
+        "n_samples": 214,
+        "n_errors": 5,
+        "accuracy": 0.9766
+      },
+      "75-99%": {
+        "n_samples": 117,
+        "n_errors": 9,
+        "accuracy": 0.9231
+      },
+      "66-74%": {
+        "n_samples": 79,
+        "n_errors": 13,
+        "accuracy": 0.8354
+      },
+      "50-65%": {
+        "n_samples": 74,
+        "n_errors": 25,
+        "accuracy": 0.6622
+      }
+    },
     "high_confidence_errors": [
       {
         "index": 244,
@@ -16,7 +38,8 @@
         "true_label": "neutral",
         "predicted_label": "negative",
         "confidence": 0.9747,
-        "confusion_pair": "neutral -> negative"
+        "confusion_pair": "neutral -> negative",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 389,
@@ -24,7 +47,8 @@
         "true_label": "neutral",
         "predicted_label": "positive",
         "confidence": 0.9534,
-        "confusion_pair": "neutral -> positive"
+        "confusion_pair": "neutral -> positive",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 362,
@@ -32,7 +56,8 @@
         "true_label": "neutral",
         "predicted_label": "negative",
         "confidence": 0.9527,
-        "confusion_pair": "neutral -> negative"
+        "confusion_pair": "neutral -> negative",
+        "agreement_tier": "100%"
       },
       {
         "index": 291,
@@ -40,7 +65,8 @@
         "true_label": "negative",
         "predicted_label": "positive",
         "confidence": 0.9337,
-        "confusion_pair": "negative -> positive"
+        "confusion_pair": "negative -> positive",
+        "agreement_tier": "100%"
       },
       {
         "index": 240,
@@ -48,7 +74,8 @@
         "true_label": "neutral",
         "predicted_label": "positive",
         "confidence": 0.9282,
-        "confusion_pair": "neutral -> positive"
+        "confusion_pair": "neutral -> positive",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 129,
@@ -56,7 +83,8 @@
         "true_label": "neutral",
         "predicted_label": "positive",
         "confidence": 0.9276,
-        "confusion_pair": "neutral -> positive"
+        "confusion_pair": "neutral -> positive",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 359,
@@ -64,7 +92,8 @@
         "true_label": "neutral",
         "predicted_label": "positive",
         "confidence": 0.9205,
-        "confusion_pair": "neutral -> positive"
+        "confusion_pair": "neutral -> positive",
+        "agreement_tier": "100%"
       },
       {
         "index": 383,
@@ -72,7 +101,8 @@
         "true_label": "neutral",
         "predicted_label": "positive",
         "confidence": 0.9175,
-        "confusion_pair": "neutral -> positive"
+        "confusion_pair": "neutral -> positive",
+        "agreement_tier": "66-74%"
       },
       {
         "index": 33,
@@ -80,7 +110,8 @@
         "true_label": "positive",
         "predicted_label": "neutral",
         "confidence": 0.9016,
-        "confusion_pair": "positive -> neutral"
+        "confusion_pair": "positive -> neutral",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 154,
@@ -88,7 +119,8 @@
         "true_label": "neutral",
         "predicted_label": "negative",
         "confidence": 0.8988,
-        "confusion_pair": "neutral -> negative"
+        "confusion_pair": "neutral -> negative",
+        "agreement_tier": "66-74%"
       },
       {
         "index": 31,
@@ -96,7 +128,8 @@
         "true_label": "neutral",
         "predicted_label": "positive",
         "confidence": 0.8911,
-        "confusion_pair": "neutral -> positive"
+        "confusion_pair": "neutral -> positive",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 71,
@@ -104,7 +137,8 @@
         "true_label": "neutral",
         "predicted_label": "positive",
         "confidence": 0.8825,
-        "confusion_pair": "neutral -> positive"
+        "confusion_pair": "neutral -> positive",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 398,
@@ -112,7 +146,8 @@
         "true_label": "positive",
         "predicted_label": "neutral",
         "confidence": 0.8781,
-        "confusion_pair": "positive -> neutral"
+        "confusion_pair": "positive -> neutral",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 25,
@@ -120,7 +155,8 @@
         "true_label": "neutral",
         "predicted_label": "positive",
         "confidence": 0.8745,
-        "confusion_pair": "neutral -> positive"
+        "confusion_pair": "neutral -> positive",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 84,
@@ -128,7 +164,8 @@
         "true_label": "neutral",
         "predicted_label": "positive",
         "confidence": 0.8606,
-        "confusion_pair": "neutral -> positive"
+        "confusion_pair": "neutral -> positive",
+        "agreement_tier": "50-65%"
       }
     ]
   },
@@ -143,6 +180,28 @@
       "negative -> positive": 3,
       "negative -> neutral": 1
     },
+    "by_agreement_tier": {
+      "100%": {
+        "n_samples": 214,
+        "n_errors": 4,
+        "accuracy": 0.9813
+      },
+      "75-99%": {
+        "n_samples": 117,
+        "n_errors": 5,
+        "accuracy": 0.9573
+      },
+      "66-74%": {
+        "n_samples": 79,
+        "n_errors": 13,
+        "accuracy": 0.8354
+      },
+      "50-65%": {
+        "n_samples": 74,
+        "n_errors": 23,
+        "accuracy": 0.6892
+      }
+    },
     "high_confidence_errors": [
       {
         "index": 398,
@@ -150,7 +209,8 @@
         "true_label": "positive",
         "predicted_label": "neutral",
         "confidence": 0.9841,
-        "confusion_pair": "positive -> neutral"
+        "confusion_pair": "positive -> neutral",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 389,
@@ -158,7 +218,8 @@
         "true_label": "neutral",
         "predicted_label": "positive",
         "confidence": 0.9776,
-        "confusion_pair": "neutral -> positive"
+        "confusion_pair": "neutral -> positive",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 244,
@@ -166,7 +227,8 @@
         "true_label": "neutral",
         "predicted_label": "negative",
         "confidence": 0.9764,
-        "confusion_pair": "neutral -> negative"
+        "confusion_pair": "neutral -> negative",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 414,
@@ -174,7 +236,8 @@
         "true_label": "positive",
         "predicted_label": "neutral",
         "confidence": 0.9743,
-        "confusion_pair": "positive -> neutral"
+        "confusion_pair": "positive -> neutral",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 154,
@@ -182,7 +245,8 @@
         "true_label": "neutral",
         "predicted_label": "negative",
         "confidence": 0.9724,
-        "confusion_pair": "neutral -> negative"
+        "confusion_pair": "neutral -> negative",
+        "agreement_tier": "66-74%"
       },
       {
         "index": 33,
@@ -190,7 +254,8 @@
         "true_label": "positive",
         "predicted_label": "neutral",
         "confidence": 0.9706,
-        "confusion_pair": "positive -> neutral"
+        "confusion_pair": "positive -> neutral",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 248,
@@ -198,7 +263,8 @@
         "true_label": "positive",
         "predicted_label": "neutral",
         "confidence": 0.9627,
-        "confusion_pair": "positive -> neutral"
+        "confusion_pair": "positive -> neutral",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 250,
@@ -206,7 +272,8 @@
         "true_label": "positive",
         "predicted_label": "neutral",
         "confidence": 0.9572,
-        "confusion_pair": "positive -> neutral"
+        "confusion_pair": "positive -> neutral",
+        "agreement_tier": "66-74%"
       },
       {
         "index": 115,
@@ -214,7 +281,8 @@
         "true_label": "positive",
         "predicted_label": "neutral",
         "confidence": 0.9533,
-        "confusion_pair": "positive -> neutral"
+        "confusion_pair": "positive -> neutral",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 112,
@@ -222,7 +290,8 @@
         "true_label": "positive",
         "predicted_label": "neutral",
         "confidence": 0.9346,
-        "confusion_pair": "positive -> neutral"
+        "confusion_pair": "positive -> neutral",
+        "agreement_tier": "66-74%"
       },
       {
         "index": 359,
@@ -230,7 +299,8 @@
         "true_label": "neutral",
         "predicted_label": "positive",
         "confidence": 0.9323,
-        "confusion_pair": "neutral -> positive"
+        "confusion_pair": "neutral -> positive",
+        "agreement_tier": "100%"
       },
       {
         "index": 240,
@@ -238,7 +308,8 @@
         "true_label": "neutral",
         "predicted_label": "positive",
         "confidence": 0.9322,
-        "confusion_pair": "neutral -> positive"
+        "confusion_pair": "neutral -> positive",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 377,
@@ -246,7 +317,8 @@
         "true_label": "positive",
         "predicted_label": "neutral",
         "confidence": 0.9264,
-        "confusion_pair": "positive -> neutral"
+        "confusion_pair": "positive -> neutral",
+        "agreement_tier": "66-74%"
       },
       {
         "index": 25,
@@ -254,7 +326,8 @@
         "true_label": "neutral",
         "predicted_label": "positive",
         "confidence": 0.9206,
-        "confusion_pair": "neutral -> positive"
+        "confusion_pair": "neutral -> positive",
+        "agreement_tier": "50-65%"
       },
       {
         "index": 263,
@@ -262,7 +335,8 @@
         "true_label": "positive",
         "predicted_label": "neutral",
         "confidence": 0.9044,
-        "confusion_pair": "positive -> neutral"
+        "confusion_pair": "positive -> neutral",
+        "agreement_tier": "66-74%"
       }
     ]
   }

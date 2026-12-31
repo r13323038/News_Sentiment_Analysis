@@ -144,44 +144,74 @@ def build_error_analysis(
     y_pred: list[int] | np.ndarray,
     probabilities: np.ndarray,
     mapping: LabelMapping | None = None,
+    agreement_tiers: list[str] | pd.Series | None = None,
     top_k: int = 15,
 ) -> dict[str, Any]:
-    """Summarize misclassifications, confusion pairs, and high-confidence errors."""
+    """Summarize misclassifications, confusion pairs, agreement tiers, and top-confidence errors."""
     label_mapping = mapping or LabelMapping.finbert_default()
     true_labels = label_mapping.decode(y_true)
     pred_labels = label_mapping.decode(y_pred)
     probs = np.asarray(probabilities, dtype=np.float64)
     confidences = probs.max(axis=1)
+    tier_list = list(agreement_tiers) if agreement_tiers is not None else [None] * len(true_labels)
+
+    tier_summary: dict[str, dict[str, Any]] = {}
+    if agreement_tiers is not None:
+        tier_df = pd.DataFrame(
+            {
+                "tier": tier_list,
+                "correct": [t == p for t, p in zip(true_labels, pred_labels)],
+            }
+        )
+        for tier_name in ("100%", "75-99%", "66-74%", "50-65%"):
+            sub = tier_df[tier_df["tier"] == tier_name]
+            n_tier = int(len(sub))
+            if n_tier > 0:
+                n_err = int((~sub["correct"]).sum())
+                tier_summary[tier_name] = {
+                    "n_samples": n_tier,
+                    "n_errors": n_err,
+                    "accuracy": round(float(sub["correct"].mean()), 4),
+                }
 
     records = []
-    for idx, (text, t_lbl, p_lbl, conf) in enumerate(zip(texts, true_labels, pred_labels, confidences)):
+    for idx, (text, t_lbl, p_lbl, conf, tier_val) in enumerate(
+        zip(texts, true_labels, pred_labels, confidences, tier_list)
+    ):
         if t_lbl != p_lbl:
-            records.append(
-                {
-                    "index": idx,
-                    "text": str(text),
-                    "true_label": t_lbl,
-                    "predicted_label": p_lbl,
-                    "confidence": round(float(conf), 4),
-                    "confusion_pair": f"{t_lbl} -> {p_lbl}",
-                }
-            )
+            rec: dict[str, Any] = {
+                "index": idx,
+                "text": str(text),
+                "true_label": t_lbl,
+                "predicted_label": p_lbl,
+                "confidence": round(float(conf), 4),
+                "confusion_pair": f"{t_lbl} -> {p_lbl}",
+            }
+            if tier_val is not None:
+                rec["agreement_tier"] = str(tier_val)
+            records.append(rec)
 
     err_df = pd.DataFrame(records)
     if err_df.empty:
-        return {
+        out: dict[str, Any] = {
             "n_errors": 0,
             "error_rate": 0.0,
             "confusion_pairs": {},
             "high_confidence_errors": [],
         }
+        if tier_summary:
+            out["by_agreement_tier"] = tier_summary
+        return out
 
     pair_counts = {str(k): int(v) for k, v in err_df["confusion_pair"].value_counts().items()}
     high_conf = err_df.sort_values("confidence", ascending=False).head(top_k).to_dict(orient="records")
 
-    return {
+    result: dict[str, Any] = {
         "n_errors": int(len(err_df)),
         "error_rate": round(float(len(err_df) / len(true_labels)), 4),
         "confusion_pairs": pair_counts,
-        "high_confidence_errors": high_conf,
     }
+    if tier_summary:
+        result["by_agreement_tier"] = tier_summary
+    result["high_confidence_errors"] = high_conf
+    return result
