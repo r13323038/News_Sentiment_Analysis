@@ -1,6 +1,6 @@
 """Run the full sentiment classification benchmark and error analysis pipeline.
 
-Models evaluated on the identical leak-free stratified test split:
+Models evaluated on the same stratified test split:
 1. Majority Class Baseline
 2. TF-IDF + Logistic Regression (C tuned on validation macro F1)
 3. Original ProsusAI/finbert (pretrained, native label mapping)
@@ -18,10 +18,11 @@ from typing import Any
 import pandas as pd
 
 from finbert_analysis.config import get_device, get_project_root, load_config, set_seed
-from finbert_analysis.data import create_stratified_splits, load_financial_phrasebank
+from finbert_analysis.data import create_stratified_splits, load_financial_phrasebank, phrasebank_groups
 from finbert_analysis.evaluation import (
     build_error_analysis,
     compute_classification_metrics,
+    paired_outcomes,
     run_majority_baseline,
     run_tfidf_logreg_baseline,
 )
@@ -35,6 +36,7 @@ logger = logging.getLogger(__name__)
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run FinBERT benchmark experiments.")
+    parser.add_argument("--phrasebank", action="store_true", help="Use the Hub archive even if a local CSV exists.")
     parser.add_argument("--config", type=str, default=None, help="Path to experiment YAML config.")
     parser.add_argument("--skip-finetune", action="store_true", help="Skip FinBERT fine-tuning.")
     parser.add_argument("--epochs", type=int, default=None, help="Override training epochs.")
@@ -52,7 +54,7 @@ def main() -> None:
     local_csv = root / cfg["data"]["local_csv_path"]
     df, data_source = load_financial_phrasebank(
         config_name=cfg["data"]["hf_dataset_config"],
-        local_csv_path=local_csv,
+        local_csv_path=None if args.phrasebank else local_csv,
     )
     logger.info("Loaded %d rows from %s", len(df), data_source)
 
@@ -111,17 +113,9 @@ def main() -> None:
     )
     results["models"]["Original FinBERT"] = orig_metrics
 
-    # Map test sentences to official Financial PhraseBank annotator-agreement tiers when available
-    test_tiers: list[str] | None = None
-    if data_source.startswith("huggingface:takala/financial_phrasebank"):
-        df100, _ = load_financial_phrasebank("sentences_allagree")
-        df75, _ = load_financial_phrasebank("sentences_75agree")
-        df66, _ = load_financial_phrasebank("sentences_66agree")
-        s100, s75, s66 = set(df100["text"]), set(df75["text"]), set(df66["text"])
-        test_tiers = [
-            "100%" if t in s100 else "75-99%" if t in s75 else "66-74%" if t in s66 else "50-65%"
-            for t in splits.test["text"]
-        ]
+    test_tiers = phrasebank_groups(splits.test, data_source)
+    if test_tiers is None:
+        logger.warning("Local CSV: agreement groups omitted. Use --phrasebank for the published benchmark.")
 
     error_analyses: dict[str, Any] = {
         "Original FinBERT": build_error_analysis(
@@ -163,6 +157,10 @@ def main() -> None:
             mapping=ft_out["mapping"],
             agreement_tiers=test_tiers,
             top_k=15,
+        )
+        error_analyses["Fine-tuned FinBERT"]["paired_vs_original"] = paired_outcomes(
+            splits.test["sentiment"], orig_pred_df["predicted_label"],
+            ft_out["mapping"].decode(ft_out["test_predictions"]),
         )
         (metrics_dir / "training_history.json").write_text(
             json.dumps(ft_out["log_history"], indent=2), encoding="utf-8"

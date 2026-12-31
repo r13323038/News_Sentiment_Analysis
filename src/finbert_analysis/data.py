@@ -155,3 +155,23 @@ def create_stratified_splits(
         "seed": seed,
     }
     return splits, metadata
+
+
+AGREEMENT_GROUPS = ("AllAgree", "75Agree", "66Agree", "50Agree")
+
+
+def phrasebank_groups(test: pd.DataFrame, source: str) -> list[str] | None:
+    """Assign each (sentence, label) to its strictest matching PhraseBank subset."""
+    if not source.startswith("huggingface:takala/financial_phrasebank/"):
+        return None
+
+    groups = {}
+    for group in AGREEMENT_GROUPS:
+        subset, _ = load_financial_phrasebank("sentences_" + group.lower())
+        for key in zip(subset["text"], subset["sentiment"]):
+            groups.setdefault(key, group)
+
+    try:
+        return [groups[key] for key in zip(test["text"], test["sentiment"])]
+    except KeyError as exc:
+        raise ValueError("Test sentence and label missing from PhraseBank") from exc

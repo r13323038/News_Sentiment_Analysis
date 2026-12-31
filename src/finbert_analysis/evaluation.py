@@ -17,6 +17,7 @@ from sklearn.metrics import (
 )
 from sklearn.pipeline import Pipeline
 
+from .data import AGREEMENT_GROUPS
 from .preprocessing import CANONICAL_LABELS, LabelMapping
 
 
@@ -144,8 +145,8 @@ def build_error_analysis(
     y_pred: list[int] | np.ndarray,
     probabilities: np.ndarray,
     mapping: LabelMapping | None = None,
-    agreement_tiers: list[str] | pd.Series | None = None,
     top_k: int = 15,
+    agreement_tiers: list[str] | pd.Series | None = None,
 ) -> dict[str, Any]:
     """Summarize misclassifications, confusion pairs, agreement tiers, and top-confidence errors."""
     label_mapping = mapping or LabelMapping.finbert_default()
@@ -155,6 +156,11 @@ def build_error_analysis(
     confidences = probs.max(axis=1)
     tier_list = list(agreement_tiers) if agreement_tiers is not None else [None] * len(true_labels)
 
+    if len({len(texts), len(true_labels), len(pred_labels), len(probs), len(tier_list)}) != 1:
+        raise ValueError("Expected one prediction, probability vector and group per sentence")
+    if agreement_tiers is not None and set(tier_list).difference(AGREEMENT_GROUPS):
+        raise ValueError("Unknown PhraseBank agreement group")
+
     tier_summary: dict[str, dict[str, Any]] = {}
     if agreement_tiers is not None:
         tier_df = pd.DataFrame(
@@ -163,7 +169,7 @@ def build_error_analysis(
                 "correct": [t == p for t, p in zip(true_labels, pred_labels)],
             }
         )
-        for tier_name in ("100%", "75-99%", "66-74%", "50-65%"):
+        for tier_name in AGREEMENT_GROUPS:
             sub = tier_df[tier_df["tier"] == tier_name]
             n_tier = int(len(sub))
             if n_tier > 0:
@@ -215,3 +221,18 @@ def build_error_analysis(
         result["by_agreement_tier"] = tier_summary
     result["high_confidence_errors"] = high_conf
     return result
+
+
+def paired_outcomes(y_true, original, tuned) -> dict[str, int]:
+    """Count paired outcomes for predictions in the same test order and label space."""
+    truth = np.asarray(y_true)
+    if truth.ndim != 1 or truth.shape != np.shape(original) or truth.shape != np.shape(tuned):
+        raise ValueError("Expected aligned one-dimensional prediction and label arrays")
+    before = truth == np.asarray(original)
+    after = truth == np.asarray(tuned)
+    return {
+        "both_correct": int((before & after).sum()),
+        "corrected": int((~before & after).sum()),
+        "new_errors": int((before & ~after).sum()),
+        "both_wrong": int((~before & ~after).sum()),
+    }
