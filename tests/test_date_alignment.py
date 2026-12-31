@@ -51,3 +51,20 @@ def test_date_only_fallback_maps_conservatively_to_next_trading_day():
         date(2025, 11, 17),
         date(2025, 11, 28),
     ]
+
+
+def test_batch_preserves_naive_eastern_time_and_explicit_offsets():
+    news = pd.DataFrame({"published_at": ["2025-11-18 16:00", "2025-11-18T20:59:00Z"]})
+    assert align_news_to_trading_days(news)["target_trading_day"].tolist() == [
+        date(2025, 11, 19), date(2025, 11, 18)
+    ]
+
+
+def test_batch_uses_date_fallback_per_row():
+    news = pd.DataFrame({
+        "published_at": ["2025-11-18 08:00", None, "invalid", None],
+        "search_date": ["2025-11-18", "2025-11-26", "2025-11-14", None],
+    })
+    assert align_news_to_trading_days(news)["target_trading_day"].tolist() == [
+        date(2025, 11, 18), date(2025, 11, 28), date(2025, 11, 17)
+    ]

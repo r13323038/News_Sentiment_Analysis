@@ -31,9 +31,9 @@ This guarantees consistency across any compatible 3-class sentiment model regard
 
 ## 4. Temporal Alignment for Market Analysis
 
-To prevent look-ahead bias when mapping news to US equity ETF close-to-close returns (`QQQ`, `SPY`, `DIA`, `IWM`):
+The default calendar covers 2024–2026 and ignores early closes. Intraday headlines may arrive after the return interval starts. We study associations with US equity ETF close-to-close returns (`QQQ`, `SPY`, `DIA`, `IWM`):
 
-- **With publication timestamps (US Eastern Time):**
+- **With publication timestamps (naive timestamps assumed US Eastern Time):**
   - News published on a US trading day *before* 16:00 ET is aligned to that same trading day's close-to-close return.
   - News published *at or after* 16:00 ET on a trading day, or on weekends and NYSE/NASDAQ holidays, is aligned to the *next* US trading day.
 - **Date-only fallback (no publication timestamp):**

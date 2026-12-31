@@ -73,7 +73,7 @@ def map_news_timestamp_to_target_trading_day(
 ) -> date:
     """Map a news publication timestamp to the first affected US trading day.
 
-    Economic convention (no look-ahead bias):
+    Descriptive alignment (fixed close, no early-close adjustment):
     - News published on a trading day *before* market close (16:00 ET) can be
       reflected in that same trading day's close-to-close return.
     - News published *at or after* market close (16:00 ET) on a trading day, or on
@@ -109,25 +109,24 @@ def align_news_to_trading_days(
     look-ahead bias from after-hours articles.
     """
     out = df_news.copy()
-    if timestamp_col in out.columns and out[timestamp_col].notna().any():
-        parsed = pd.to_datetime(out[timestamp_col], utc=True, errors="coerce")
-        out["target_trading_day"] = [
-            map_news_timestamp_to_target_trading_day(ts, holidays=holidays)
-            if pd.notna(ts)
-            else None
-            for ts in parsed
-        ]
-    elif date_only_fallback_col and date_only_fallback_col in out.columns:
-        parsed_dates = pd.to_datetime(out[date_only_fallback_col], errors="coerce").dt.date
-        out["target_trading_day"] = [
-            next_us_trading_day(d, holidays=holidays) if pd.notna(d) else None
-            for d in parsed_dates
-        ]
-    else:
+    if timestamp_col not in out and not (date_only_fallback_col and date_only_fallback_col in out):
         raise ValueError(
             f"Neither {timestamp_col!r} nor {date_only_fallback_col!r} found in news DataFrame."
         )
 
+    # Parse individually so naive ET timestamps and explicit offsets can coexist.
+    missing = pd.Series(pd.NaT, index=out.index)
+    timestamps = out.get(timestamp_col, missing)
+    dates = out.get(date_only_fallback_col, missing) if date_only_fallback_col else missing
+    targets = []
+    for raw, fallback in zip(timestamps, dates):
+        ts = pd.to_datetime(raw, errors="coerce")
+        if pd.notna(ts):
+            targets.append(map_news_timestamp_to_target_trading_day(ts, holidays=holidays))
+        else:
+            day = pd.to_datetime(fallback, errors="coerce")
+            targets.append(next_us_trading_day(day.date(), holidays=holidays) if pd.notna(day) else None)
+    out["target_trading_day"] = targets
     return out.dropna(subset=["target_trading_day"]).reset_index(drop=True)
 
 
