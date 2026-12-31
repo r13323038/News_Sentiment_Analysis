@@ -1,0 +1,187 @@
+"""Model evaluation, baseline models, and structured error analysis."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+import pandas as pd
+from sklearn.dummy import DummyClassifier
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    confusion_matrix,
+    f1_score,
+)
+from sklearn.pipeline import Pipeline
+
+from .preprocessing import CANONICAL_LABELS, LabelMapping
+
+
+def compute_classification_metrics(
+    y_true: list[int] | np.ndarray,
+    y_pred: list[int] | np.ndarray,
+    mapping: LabelMapping | None = None,
+) -> dict[str, Any]:
+    """Compute comprehensive multi-class classification metrics."""
+    label_mapping = mapping or LabelMapping.finbert_default()
+    label_order = [label_mapping.label2id[name] for name in CANONICAL_LABELS]
+    target_names = list(CANONICAL_LABELS)
+
+    y_true_arr = np.asarray(y_true, dtype=int)
+    y_pred_arr = np.asarray(y_pred, dtype=int)
+
+    acc = float(accuracy_score(y_true_arr, y_pred_arr))
+    macro_f1 = float(f1_score(y_true_arr, y_pred_arr, labels=label_order, average="macro", zero_division=0))
+    weighted_f1 = float(f1_score(y_true_arr, y_pred_arr, labels=label_order, average="weighted", zero_division=0))
+
+    report = classification_report(
+        y_true_arr,
+        y_pred_arr,
+        labels=label_order,
+        target_names=target_names,
+        output_dict=True,
+        zero_division=0,
+    )
+    per_class = {
+        name: {
+            "precision": round(float(report[name]["precision"]), 4),
+            "recall": round(float(report[name]["recall"]), 4),
+            "f1": round(float(report[name]["f1-score"]), 4),
+            "support": int(report[name]["support"]),
+        }
+        for name in target_names
+    }
+
+    cm = confusion_matrix(y_true_arr, y_pred_arr, labels=label_order)
+
+    return {
+        "accuracy": round(acc, 4),
+        "macro_f1": round(macro_f1, 4),
+        "weighted_f1": round(weighted_f1, 4),
+        "per_class": per_class,
+        "confusion_matrix": {
+            "labels": target_names,
+            "matrix": cm.tolist(),
+        },
+        "n_samples": int(len(y_true_arr)),
+    }
+
+
+def run_majority_baseline(
+    train_df: pd.DataFrame,
+    test_df: pd.DataFrame,
+    mapping: LabelMapping | None = None,
+) -> tuple[dict[str, Any], np.ndarray]:
+    """Fit a majority-class baseline on train_df and evaluate on test_df."""
+    clf = DummyClassifier(strategy="most_frequent")
+    clf.fit(train_df["text"], train_df["label"])
+    preds = clf.predict(test_df["text"])
+    metrics = compute_classification_metrics(test_df["label"].to_numpy(), preds, mapping=mapping)
+    return metrics, preds
+
+
+def run_tfidf_logreg_baseline(
+    train_df: pd.DataFrame,
+    val_df: pd.DataFrame,
+    test_df: pd.DataFrame,
+    mapping: LabelMapping | None = None,
+    seed: int = 42,
+) -> tuple[dict[str, Any], dict[str, Any], np.ndarray, np.ndarray]:
+    """Train TF-IDF + Logistic Regression baseline, tuning C on validation macro F1."""
+    best_c = 1.0
+    best_val_f1 = -1.0
+    best_pipeline: Pipeline | None = None
+
+    for c_val in (0.25, 1.0, 2.0, 4.0):
+        pipe = Pipeline(
+            [
+                (
+                    "tfidf",
+                    TfidfVectorizer(
+                        ngram_range=(1, 2),
+                        max_features=15000,
+                        min_df=2,
+                        sublinear_tf=True,
+                    ),
+                ),
+                (
+                    "clf",
+                    LogisticRegression(
+                        C=c_val,
+                        max_iter=1000,
+                        class_weight="balanced",
+                        random_state=seed,
+                    ),
+                ),
+            ]
+        )
+        pipe.fit(train_df["text"], train_df["label"])
+        val_preds = pipe.predict(val_df["text"])
+        val_f1 = float(f1_score(val_df["label"], val_preds, average="macro", zero_division=0))
+        if val_f1 > best_val_f1:
+            best_val_f1 = val_f1
+            best_c = c_val
+            best_pipeline = pipe
+
+    assert best_pipeline is not None
+    test_preds = best_pipeline.predict(test_df["text"])
+    test_probs = best_pipeline.predict_proba(test_df["text"])
+
+    test_metrics = compute_classification_metrics(test_df["label"].to_numpy(), test_preds, mapping=mapping)
+    meta = {
+        "best_C": best_c,
+        "val_macro_f1": round(best_val_f1, 4),
+    }
+    return test_metrics, meta, test_preds, test_probs
+
+
+def build_error_analysis(
+    texts: list[str] | pd.Series,
+    y_true: list[int] | np.ndarray,
+    y_pred: list[int] | np.ndarray,
+    probabilities: np.ndarray,
+    mapping: LabelMapping | None = None,
+    top_k: int = 15,
+) -> dict[str, Any]:
+    """Summarize misclassifications, confusion pairs, and high-confidence errors."""
+    label_mapping = mapping or LabelMapping.finbert_default()
+    true_labels = label_mapping.decode(y_true)
+    pred_labels = label_mapping.decode(y_pred)
+    probs = np.asarray(probabilities, dtype=np.float64)
+    confidences = probs.max(axis=1)
+
+    records = []
+    for idx, (text, t_lbl, p_lbl, conf) in enumerate(zip(texts, true_labels, pred_labels, confidences)):
+        if t_lbl != p_lbl:
+            records.append(
+                {
+                    "index": idx,
+                    "text": str(text),
+                    "true_label": t_lbl,
+                    "predicted_label": p_lbl,
+                    "confidence": round(float(conf), 4),
+                    "confusion_pair": f"{t_lbl} -> {p_lbl}",
+                }
+            )
+
+    err_df = pd.DataFrame(records)
+    if err_df.empty:
+        return {
+            "n_errors": 0,
+            "error_rate": 0.0,
+            "confusion_pairs": {},
+            "high_confidence_errors": [],
+        }
+
+    pair_counts = {str(k): int(v) for k, v in err_df["confusion_pair"].value_counts().items()}
+    high_conf = err_df.sort_values("confidence", ascending=False).head(top_k).to_dict(orient="records")
+
+    return {
+        "n_errors": int(len(err_df)),
+        "error_rate": round(float(len(err_df) / len(true_labels)), 4),
+        "confusion_pairs": pair_counts,
+        "high_confidence_errors": high_conf,
+    }

@@ -1,139 +1,166 @@
-# Financial News Sentiment and U.S. Equity Markets
+# Financial News Sentiment Analysis with FinBERT
 
-An exploratory study of financial news sentiment and daily market direction across four U.S. equity ETFs: QQQ, SPY, DIA, and IWM.
+Fine-tuning, baseline benchmarking, error analysis, and exploratory market direction modeling for financial news sentiment.
 
-The project connects news collection, FinBERT fine-tuning, headline inference, and logistic regression in four Python notebooks. It examines how financial text can be converted into market-level features and compared with subsequent price movements.
+[English](README.md) · [繁體中文](README.zh-TW.md)
 
-**Current findings:** the saved analysis reports 65% in-sample accuracy for QQQ against a 55% majority-class baseline, using 20 observations. These results describe a small historical sample; out-of-sample predictive performance has not been established.
+## 1. Overview
 
-[Results](#results) · [Method](#method) · [Notebooks](#notebooks) · [Reproduction](#reproduction) · [中文摘要](#中文摘要)
+This repository investigates financial sentiment classification using domain-pretrained transformers (`ProsusAI/finbert`) and examines how headline-level sentiment scores can be aggregated into trading-day features for U.S. equity ETFs (`QQQ`, `SPY`, `DIA`, `IWM`).
 
-## Results
+The primary research focus is **Financial NLP**: dataset auditing, leak-free splitting, native label-mapping preservation, benchmark comparisons against classical baselines, and structured error analysis. The secondary component preserves an **exploratory market-direction study** using dynamic logistic regression, with corrected U.S. trading-day time alignment and explicit disclosure of small-sample and in-sample limitations.
 
-The following values come from the saved output of [04_analysis.ipynb](notebooks/04_analysis.ipynb). The Logit model is fitted and evaluated on the same observations, with a classification threshold of 0.5. The baseline always predicts the more frequent market direction in that sample.
+## 2. Key Findings
 
-| ETF | Market exposure | Observations | In-sample accuracy | Majority baseline | Difference | Mean sentiment coefficient | p-value |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| QQQ | Nasdaq-100 | 20 | 65% | 55% | +10 pp | 14.61 | 0.091 |
-| SPY | S&P 500 | 20 | 65% | 60% | +5 pp | 14.62 | 0.107 |
-| DIA | Dow Jones Industrial Average | 20 | 60% | 55% | +5 pp | 9.06 | 0.197 |
-| IWM | Russell 2000 | 20 | 60% | 60% | 0 pp | 7.99 | 0.281 |
+- **Model Benchmark (`Financial PhraseBank`, `sentences_50agree`, `N_test = 484`):**
+  - `Fine-tuned FinBERT` achieved **0.9070 Accuracy** and **0.8997 Macro F1**, outperforming `Original FinBERT` (**0.8926 Accuracy**, **0.8867 Macro F1**), `TF-IDF + Logistic Regression` (**0.7603 Accuracy**, **0.7096 Macro F1**), and the `Majority Baseline` (**0.5930 Accuracy**, **0.2482 Macro F1**).
+  - Fine-tuning reduced total test errors from **52 (10.74%)** to **45 (9.30%)**, improving `Negative F1` (`0.8889 -> 0.9120`) and `Neutral F1` (`0.9111 -> 0.9310`), while `Positive F1` shifted slightly (`0.8601 -> 0.8561`) due to stricter `positive` vs. `neutral` boundaries.
+- **Error Structure:** `neutral <-> positive` confusion accounts for **75.6% (34/45)** of Fine-tuned FinBERT's test errors, concentrated in mixed-signal earnings statements, factual volume statistics, and negated negative events.
+- **Exploratory Market Analysis (Original Saved Run):** Across 20 daily observations, the saved exploratory Dynamic Logit model reported **65% in-sample accuracy** for `QQQ` against a **55% majority baseline** (mean sentiment `p = 0.091`). Because the model was fit and evaluated on the same 20 observations, this is strictly an in-sample exploratory finding and does not establish out-of-sample predictive power.
 
-Differences are in percentage points. For QQQ, +10 pp represents two additional correctly classified observations. Its sentiment coefficient meets a nominal 10% significance threshold, but not 5%; the reported p-values are not adjusted for testing multiple ETFs. The majority baseline comparison does not isolate the incremental contribution of sentiment relative to a return-only model.
+## 3. Research Pipeline
 
-## Method
+```mermaid
+flowchart LR
+    A["Financial PhraseBank<br/>(4,846 rows)"] --> B["Audit & Deduplicate<br/>(4,838 unique)"]
+    B --> C["Stratified Split<br/>80 / 10 / 10 (seed=42)"]
+    C --> D["Baselines<br/>Majority & TF-IDF+LogReg"]
+    C --> E["Original FinBERT<br/>(ProsusAI/finbert)"]
+    C --> F["Fine-tuned FinBERT<br/>(Native Label Mapping)"]
+    D --> G["Evaluation & Error Analysis<br/>(results/metrics/)"]
+    E --> G
+    F --> G
+    F --> H["Single-Pass Batch Inference<br/>(News Headlines)"]
+    H --> I["US ET Trading-Day Alignment<br/>(16:00 ET & Holidays)"]
+    I --> J["Exploratory Dynamic Logit<br/>(QQQ / SPY / DIA / IWM)"]
+```
 
-### News and sentiment classification
+## 4. Dataset
 
-The collection notebook queries Google News for Yahoo Finance headlines using source-related keywords and exclusions. Its settings target 30 days ending December 14, 2025. Search filters define the intended coverage; they do not establish a complete or independently verified news universe.
+- **Source:** Financial PhraseBank (`sentences_50agree`, Malo et al., 2014), loaded via Hugging Face Hub (`takala/financial_phrasebank`) or local CSV (`data/archive/all_data.csv`).
+- **License:** CC BY-NC-SA 3.0. Full dataset files are excluded from version control via `.gitignore`.
+- **Audit Summary (`results/metrics/dataset_audit.json`):**
+  - Raw rows: **4,846** (`neutral`: 2,879 / 59.41%; `positive`: 1,363 / 28.13%; `negative`: 604 / 12.46%).
+  - Missing values: **0**.
+  - Exact duplicate texts: **8 duplicate rows** (16 rows across duplicate groups, including **2 texts with conflicting labels**).
+  - Leak-free split: Exact duplicates are removed *before* stratified splitting (`seed=42`), yielding **3,870 train / 484 validation / 484 test** with **0 text overlap** across partitions.
+- **Potential Data Overlap:** `ProsusAI/finbert` was originally fine-tuned on Financial PhraseBank (Araci, 2019). Therefore, test metrics on this dataset cannot be treated as a strictly independent out-of-domain generalization estimate.
 
-The training notebook fine-tunes `ProsusAI/finbert` for three sentiment classes using a local, headerless CSV with `sentiment,text` columns. Saved output records 4,846 labeled examples. The code uses a stratified 80/10/10 train, validation, and test split, three training epochs, and a learning rate of `2e-5`.
+![Dataset Class Distribution](results/figures/dataset_distribution.png)
 
-The local class mapping is `negative=0`, `neutral=1`, and `positive=2`. Inference applies the fine-tuned model to headlines and produces both a class label and a continuous score:
+## 5. Methodology
 
-$$
-s_i = P(\text{positive}\mid h_i) - P(\text{negative}\mid h_i)
-$$
+- **Native Label Mapping:** `ProsusAI/finbert` defines `0: positive`, `1: negative`, `2: neutral` in its Hugging Face `config.json`. All training, evaluation, and inference code dynamically reads `LabelMapping.from_model_config(model.config)` rather than hardcoding class indices or overwriting config mappings after loading pretrained weights.
+- **Baselines:**
+  - `Majority Baseline`: Predicts the most frequent training class (`neutral`).
+  - `TF-IDF + Logistic Regression`: Unigram + bigram TF-IDF (`max_features=15,000`, `sublinear_tf=True`) with class-balanced Logistic Regression, selecting regularization strength `C` on validation Macro F1 (`best_C = 2.0`).
+- **FinBERT Fine-tuning:** `ProsusAI/finbert` fine-tuned for 3 epochs (`lr=2e-5`, `weight_decay=0.01`, `warmup_ratio=0.1`, `batch_size=16`, `max_length=128`, dynamic padding via `DataCollatorWithPadding`, best checkpoint selected by validation Macro F1).
+- **Sentiment Score:** Single-pass batch inference (`model.eval()`, `torch.inference_mode()`) outputs class probabilities and a continuous score:
+  $$S_i = P(\text{positive} \mid x_i) - P(\text{negative} \mid x_i) \in [-1, 1]$$
+- **Temporal Alignment:** Headlines with timestamps are converted to US Eastern Time (`America/New_York`). Articles published before 16:00 ET on a US trading day map to that day; articles at/after 16:00 ET, on weekends, or on NYSE/NASDAQ holidays map to the next trading day. Date-only records conservatively map to the next trading day without an extra `.shift(1)`.
 
-Here, $h_i$ is a headline. Scores range from −1 to 1. Accuracy and weighted F1 are defined for classifier evaluation, but the committed notebook does not retain final test metrics.
+## 6. Experimental Results
 
-### Aggregate sentiment features
+All metrics below were generated by `scripts/run_experiments.py` on the identical held-out test split (`N = 484`, `seed = 42`) and saved in `results/metrics/model_comparison.csv`.
 
-Headline scores are aggregated by date into a mean, standard deviation, and news count. A count-based measure is also constructed:
+| Model | Accuracy | Macro F1 | Weighted F1 | Positive F1 | Negative F1 | Neutral F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Majority Baseline | 0.5930 | 0.2482 | 0.4415 | 0.0000 | 0.0000 | 0.7445 |
+| TF-IDF + Logistic Regression | 0.7603 | 0.7096 | 0.7595 | 0.6716 | 0.6281 | 0.8290 |
+| Original FinBERT (`ProsusAI/finbert`) | 0.8926 | 0.8867 | 0.8940 | 0.8601 | 0.8889 | 0.9111 |
+| Fine-tuned FinBERT | 0.9070 | 0.8997 | 0.9075 | 0.8561 | 0.9120 | 0.9310 |
 
-$$
-S_d = \frac{1}{n_d}\sum_{i=1}^{n_d}s_i,
-\qquad
-B_d = \frac{N_{\text{positive},d}}{N_{\text{positive},d}+N_{\text{negative},d}}
-$$
+![Model Performance Comparison](results/figures/model_comparison.png)
 
-The bullish ratio excludes neutral headlines; it defaults to 0.5 when there are no positive or negative labels. The saved analysis reports a correlation of 0.9722 between mean sentiment and the bullish ratio. This measures agreement between two summaries of the same classifier output.
+![Per-Class F1 Comparison](results/figures/per_class_f1.png)
 
-![Mean sentiment score versus count-based bullish ratio](notebooks/plots/sentiment_correlation_check.png)
+![Confusion Matrices](results/figures/confusion_matrices.png)
 
-*Saved comparison of the two sentiment measures. This figure does not measure correlation with market returns.*
+## 7. Error Analysis
 
-### Market-direction model
+Detailed error logs are saved in `results/metrics/error_analysis.json`.
 
-Adjusted ETF prices are downloaded with `yfinance` for the configured period from October 25 to December 16, 2025. The regression target is whether the daily close-to-close log return is positive. The fitted specification is:
+- **Confusion Shifts:** Original FinBERT produced `30` `neutral -> positive` and `11` `neutral -> negative` errors. Fine-tuning cut these to `20` and `4` respectively, improving Neutral and Negative F1, while `positive -> neutral` errors rose from `7` to `14`.
+- **High-Confidence Failure Modes:**
+  1. **Mixed-signal financial reports:** Sentences reporting declining operating profit alongside rising net sales are labeled `neutral` under 50% annotator agreement, but both FinBERT models predict `negative` with >0.97 confidence.
+  2. **Factual volume/macro growth:** Industry-level import or demand statistics (e.g., raw material volume increases) trigger high-confidence `positive` predictions despite neutral ground-truth labels.
+  3. **Negation of negative events:** Statements confirming that jobs will *not* be relocated are labeled `positive` by annotators but predicted `neutral` (`0.96` confidence) by Fine-tuned FinBERT.
+  4. **Annotator boundary noise:** Because `sentences_50agree` includes sentences with partial human disagreement, some high-confidence model errors reflect genuine labeling ambiguity rather than clear model failure.
 
-$$
-\log\frac{P(Y_t=1)}{1-P(Y_t=1)}
-= \alpha + \beta_1 M^{*}_{t-1} + \beta_2 V^{*}_{t-1} + \gamma r_{t-1}
-$$
+## 8. Exploratory Market Analysis
 
-Here, $r_{t-1}$ is the prior market log return in percentage units. $M^{*}$ and $V^{*}$ are sentiment features after the notebook's date mapping: dates are moved forward, Friday through Sunday are grouped into Monday, and the resulting feature rows are shifted once more before merging with market prices. Grouped mean sentiment is weighted by news count; grouped dispersion uses the maximum daily standard deviation.
+The original notebook (`notebooks/04_analysis.ipynb`, saved plots preserved in `notebooks/plots/`) evaluated an in-sample Dynamic Logistic Regression on 20 daily observations (`2025-11` to `2025-12`) across four U.S. equity ETFs:
 
-This alignment is an implementation convention, not a verified publication-time alignment. It does not use a U.S. exchange holiday calendar. The bullish ratio is computed for comparison but is not included among the fitted regressors.
+| ETF | Market Exposure | Observations | In-Sample Accuracy | Majority Baseline | Mean Sentiment Coef. | p-value |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| QQQ | Nasdaq-100 | 20 | 65% | 55% | 14.61 | 0.091 |
+| SPY | S&P 500 | 20 | 65% | 60% | 14.62 | 0.107 |
+| DIA | Dow Jones | 20 | 60% | 55% | 9.06 | 0.197 |
+| IWM | Russell 2000 | 20 | 60% | 60% | 7.99 | 0.281 |
 
-## Notebooks
+These figures are preserved strictly as exploratory historical findings. The refactored `finbert_analysis.market_analysis` module fixes the earlier double-lag bug, unifies log-return computation, and adds US Eastern Time + exchange-holiday alignment for future larger-sample studies.
 
-| Notebook | Role | Main input or output |
-| --- | --- | --- |
-| [01_scraper.ipynb](notebooks/01_scraper.ipynb) | Collect search results and deduplicate links | Daily CSVs with `date`, `title`, `media`, `link` |
-| [02_bert_training.ipynb](notebooks/02_bert_training.ipynb) | Fine-tune FinBERT and evaluate sentiment classification | `data/archive/all_data.csv` → `models/finbert_sentiment/` |
-| [03_inference.ipynb](notebooks/03_inference.ipynb) | Deduplicate headlines and infer sentiment | `data/news_data/*.csv` → in-memory headline scores and labels |
-| [04_analysis.ipynb](notebooks/04_analysis.ipynb) | Aggregate features, fit Logit models, and generate figures | `data/output/sentiment_data.csv` → regression output and `notebooks/plots/` |
+## 9. Limitations
 
-News collection and classifier training can be prepared independently. Inference requires both the news CSVs and the trained model; analysis then requires an exported inference CSV.
+- **Pretraining / Fine-tuning Overlap:** `ProsusAI/finbert` was already fine-tuned on Financial PhraseBank; benchmark results do not measure zero-shot generalization to unseen financial domains.
+- **Dataset Size & Imbalance:** Financial PhraseBank (`sentences_50agree`) contains 4,838 unique sentences with only 12.5% negative examples.
+- **Small Market Sample & In-Sample Fit:** The 20-day ETF regression is too small for chronological walk-forward validation and lacks statistical power (no p-value < 0.05; no multiple-testing correction).
+- **News Timestamp Availability:** Google News search dates do not guarantee exact article publication timestamps.
+- **No Trading Backtest:** Classification accuracy does not account for transaction costs, slippage, or risk-adjusted returns.
 
-The implementation uses Python, GoogleNews, pandas, Hugging Face Transformers and Datasets, PyTorch, scikit-learn, statsmodels, yfinance, Matplotlib, and Seaborn.
-
-## Reproduction
-
-This repository preserves research notebooks and saved figures. Data files and model weights are excluded by `.gitignore`, and the current notebooks require manual corrections before an end-to-end run.
-
-### Environment and local files
+## 10. Quick Start
 
 ```bash
 git clone https://github.com/r13323038/News_Sentiment_Analysis.git
 cd News_Sentiment_Analysis
-python -m venv .venv
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+pip install -e . --no-build-isolation --no-deps
+
+# 1. Run unit tests (offline, no GPU required)
+pytest -v
+
+# 2. Run full benchmark (downloads Financial PhraseBank & ProsusAI/finbert)
+python scripts/run_experiments.py
+
+# 3. Regenerate research figures from saved metrics
+python scripts/generate_figures.py
+
+# 4. Run single-pass batch inference on sample headlines
+python scripts/predict.py \
+  --input data/sample/sample_news_headlines.csv \
+  --output data/output/sample_scored.csv \
+  --model ProsusAI/finbert
 ```
 
-Activate the virtual environment using the command for your operating system. Notebook metadata records Python 3.13.2. [requirements.txt](requirements.txt) is an environment snapshot containing CUDA-specific PyTorch pins (`torch==2.9.1+cu126` and `torchvision==0.24.1+cu126`); installation requires a compatible package source and platform. For CPU or macOS use, those pins need to be adapted. The `Trainer` workflow also requires `accelerate`, which is absent from the snapshot. A clean installation has not been verified.
-
-Prepare the following files and folders outside version control:
+## 11. Repository Structure
 
 ```text
-data/
-├── archive/all_data.csv          # Headerless sentiment,text training data
-├── news_data/*.csv              # News CSVs: date,title,media,link
-└── output/sentiment_data.csv    # Inference export consumed by analysis
-models/
-└── finbert_sentiment/           # Model and tokenizer saved by notebook 02
+News_Sentiment_Analysis/
+├── configs/experiment.yaml          # Experiment hyperparameters & paths
+├── data/
+│   ├── README.md                    # Data provenance & licensing notes
+│   └── sample/                      # Small synthetic sample for smoke tests
+├── docs/methodology.md              # Detailed methodology & alignment rules
+├── notebooks/                       # Research notebooks (01–04) & saved plots
+├── results/
+│   ├── metrics/                     # Verified JSON/CSV benchmark & error logs
+│   └── figures/                     # Generated publication-quality figures
+├── scripts/                         # CLI entry points (experiments, predict, figures)
+├── src/finbert_analysis/            # Modular Python package
+└── tests/                           # Unit tests (pytest)
 ```
 
-Open the notebooks with a Python kernel and use `notebooks/` as the working directory: their relative paths assume this location. The labeled dataset's source and acquisition instructions are not documented in the repository and must be established separately.
+## 12. Reproducibility
 
-### Required notebook corrections
+- **Environment:** Python 3.13.2, PyTorch 2.16.0 (Apple Silicon MPS), Transformers 5.27.1, scikit-learn 1.10.0.
+- **Seed:** `seed = 42` across Python, NumPy, PyTorch, stratified splitting, and Hugging Face `Trainer`.
+- **Hardware:** Benchmarks and 3-epoch FinBERT fine-tuning completed locally on Apple Silicon MPS (~13 minutes). CPU execution is supported via `--skip-finetune` or smaller batch sizes.
 
-1. In `01_scraper.ipynb`, close the unfinished `print(...)` in the exception handler. Replace the undefined `base_dir` output configuration with the intended news folder, such as `drive_folder = os.path.join(project_root, 'data', 'news_data')`.
-2. Run `02_bert_training.ipynb` with the labeled CSV available. Preserve its class mapping when loading the exported model for inference.
-3. After inference in `03_inference.ipynb`, export the results expected by notebook 04:
+## 13. References
 
-   ```python
-   output_path = project_root / "data" / "output" / "sentiment_data.csv"
-   output_path.parent.mkdir(parents=True, exist_ok=True)
-   df_news.to_csv(output_path, index=False, encoding="utf-8-sig")
-   ```
-
-4. Run `04_analysis.ipynb`. Its final cell calls `dfi.export`; add `import dataframe_image as dfi` if generating the daily report images.
-
-These steps describe the missing connections identified from source inspection. The saved notebooks have not been rerun as part of this documentation update, and their outputs should not be treated as a reproducible execution record.
-
-## Research limitations
-
-- **Sample and evaluation.** Each market regression uses only 20 observations, with no chronological holdout or walk-forward evaluation. In-sample accuracy and nominal p-values provide limited evidence about generalization.
-- **Timing and coverage.** Search dates are not verified article publication timestamps. Calendar mapping and the additional row shift require an exchange-calendar and information-availability audit before interpreting the features as tradable signals.
-- **Classifier evaluation.** Labeled-data provenance, possible overlap with the pretrained model's data, final classification metrics, and probability calibration need verification before interpreting the sentiment scores as validated measurements.
-- **Saved-output consistency.** Inference output reports 2,128 deduplicated headlines, while analysis output reports 2,024. The committed files do not explain that difference, so the two stages cannot yet be reconciled to one data snapshot.
-- **Economic interpretation.** The notebooks contain no portfolio backtest, transaction costs, or risk-adjusted performance analysis. Classification accuracy alone does not establish investment value.
-
-## 中文摘要
-
-本專案以財經新聞標題為輸入，串接 Google News 資料蒐集、FinBERT 微調、情緒推論與動態 Logit 分析，探索新聞情緒與 QQQ、SPY、DIA、IWM 每日漲跌的關係。實作重點是將非結構化文字轉換為每日情緒特徵，再與市場資料整合。
-
-現存 notebook 輸出中，QQQ 的樣本內準確率為 65%，高於多數類別基準的 55%，相差 10 個百分點；但迴歸僅使用 20 筆觀測，且在同一批資料上擬合與評估。情緒係數的 p-value 為 0.091，未達 5% 顯著水準，也未做多重檢定調整。目前結果適合定位為探索性研究，尚不足以主張已驗證的樣本外預測能力或交易績效。
-
-重現分析前，需另行準備未納入版本控制的訓練資料、新聞資料與模型權重，並完成上述 notebook 銜接修正。後續研究應優先釐清資料來源、核對新聞可用時間與交易日對齊，再以時間順序切分或滾動樣本外評估檢驗結果。
+1. Araci, D. (2019). *FinBERT: Financial Sentiment Analysis with Pre-trained Language Models*. arXiv:1908.10063.
+2. Devlin, J., Chang, M.-W., Lee, K., & Toutanova, K. (2019). *BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding*. NAACL-HLT.
+3. Malo, P., Sinha, A., Korhonen, P., Wallenius, J., & Takala, P. (2014). *Good Debt or Bad Debt: Detecting Semantic Orientations in Economic Texts*. JASIST, 65(4), 782–796.
+4. ProsusAI/finbert Model Card: https://huggingface.co/ProsusAI/finbert

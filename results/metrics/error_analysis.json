@@ -1,0 +1,269 @@
+{
+  "Original FinBERT": {
+    "n_errors": 52,
+    "error_rate": 0.1074,
+    "confusion_pairs": {
+      "neutral -> positive": 30,
+      "neutral -> negative": 11,
+      "positive -> neutral": 7,
+      "positive -> negative": 3,
+      "negative -> positive": 1
+    },
+    "high_confidence_errors": [
+      {
+        "index": 244,
+        "text": "Operating profit for the 12-month period decreased from EUR9 .6 m while net sales increased from EUR69 .0 m , as compared to 2005 .",
+        "true_label": "neutral",
+        "predicted_label": "negative",
+        "confidence": 0.9747,
+        "confusion_pair": "neutral -> negative"
+      },
+      {
+        "index": 389,
+        "text": "According to preliminary information by the Finnish Forest Industries Federation , imports of roundwood to Finland increased to about 20 million m3 in 2005 , representing an increase of 15 % from 2004 .",
+        "true_label": "neutral",
+        "predicted_label": "positive",
+        "confidence": 0.9534,
+        "confusion_pair": "neutral -> positive"
+      },
+      {
+        "index": 362,
+        "text": "The adjustments concern staff in both the Specialty Papers and the Fiber Composites segments .",
+        "true_label": "neutral",
+        "predicted_label": "negative",
+        "confidence": 0.9527,
+        "confusion_pair": "neutral -> negative"
+      },
+      {
+        "index": 291,
+        "text": "ADP News - Apr 22 , 2009 - Finnish business information systems developer Solteq Oyj HEL : STQ1V said today its net loss widened to EUR 189,000 USD 245,000 for the first quarter of 2009 from EUR 10,000 for the same peri",
+        "true_label": "negative",
+        "predicted_label": "positive",
+        "confidence": 0.9337,
+        "confusion_pair": "negative -> positive"
+      },
+      {
+        "index": 240,
+        "text": "s already good position in the technical building services market in Ostrobothnia .",
+        "true_label": "neutral",
+        "predicted_label": "positive",
+        "confidence": 0.9282,
+        "confusion_pair": "neutral -> positive"
+      },
+      {
+        "index": 129,
+        "text": "Sanoma will continue to focus on investing in digital media and on strengthening its market positions .",
+        "true_label": "neutral",
+        "predicted_label": "positive",
+        "confidence": 0.9276,
+        "confusion_pair": "neutral -> positive"
+      },
+      {
+        "index": 359,
+        "text": "The mill 's raw material need will increase by 100,000 m3 of wood .",
+        "true_label": "neutral",
+        "predicted_label": "positive",
+        "confidence": 0.9205,
+        "confusion_pair": "neutral -> positive"
+      },
+      {
+        "index": 383,
+        "text": "Mr. Mika Korpinen , APAC Vice President for Comptel concludes : `` Comptel is once again demonstrating the importance of providing reliable delivery and enabling time-to-market .",
+        "true_label": "neutral",
+        "predicted_label": "positive",
+        "confidence": 0.9175,
+        "confusion_pair": "neutral -> positive"
+      },
+      {
+        "index": 33,
+        "text": "I use natural fibers to make the clothes more comfortable , to allow your skin to breathe and to be eco-friendly .",
+        "true_label": "positive",
+        "predicted_label": "neutral",
+        "confidence": 0.9016,
+        "confusion_pair": "positive -> neutral"
+      },
+      {
+        "index": 154,
+        "text": "Earnings per share EPS in the first quarter amounted to a loss of EUR0 .20 .",
+        "true_label": "neutral",
+        "predicted_label": "negative",
+        "confidence": 0.8988,
+        "confusion_pair": "neutral -> negative"
+      },
+      {
+        "index": 31,
+        "text": "Under the terms of this agreement Lextel Group has committed to an opening order of EUR3 .75 m for Benefon mobile units to be co-branded with Capitel for the China market .",
+        "true_label": "neutral",
+        "predicted_label": "positive",
+        "confidence": 0.8911,
+        "confusion_pair": "neutral -> positive"
+      },
+      {
+        "index": 71,
+        "text": "`` Rapala is excited to be partnering with RBFF and other industry leaders on this holiday promotion . ''",
+        "true_label": "neutral",
+        "predicted_label": "positive",
+        "confidence": 0.8825,
+        "confusion_pair": "neutral -> positive"
+      },
+      {
+        "index": 398,
+        "text": "Helsingin Uutiset , Vantaan Sanomat and Lansivayla reach some 385,000 readers , or more than 40 % of the consumers in the greater Helsinki region .",
+        "true_label": "positive",
+        "predicted_label": "neutral",
+        "confidence": 0.8781,
+        "confusion_pair": "positive -> neutral"
+      },
+      {
+        "index": 25,
+        "text": "The goal is significant expansion in Finland and in the northern Baltic region .",
+        "true_label": "neutral",
+        "predicted_label": "positive",
+        "confidence": 0.8745,
+        "confusion_pair": "neutral -> positive"
+      },
+      {
+        "index": 84,
+        "text": "With the second phase of the new Innova building , Tecnopolis presence in Jyvaskyla will increase to a total of approximately 62,000 floor square meters .",
+        "true_label": "neutral",
+        "predicted_label": "positive",
+        "confidence": 0.8606,
+        "confusion_pair": "neutral -> positive"
+      }
+    ]
+  },
+  "Fine-tuned FinBERT": {
+    "n_errors": 45,
+    "error_rate": 0.093,
+    "confusion_pairs": {
+      "neutral -> positive": 20,
+      "positive -> neutral": 14,
+      "neutral -> negative": 4,
+      "positive -> negative": 3,
+      "negative -> positive": 3,
+      "negative -> neutral": 1
+    },
+    "high_confidence_errors": [
+      {
+        "index": 398,
+        "text": "Helsingin Uutiset , Vantaan Sanomat and Lansivayla reach some 385,000 readers , or more than 40 % of the consumers in the greater Helsinki region .",
+        "true_label": "positive",
+        "predicted_label": "neutral",
+        "confidence": 0.9841,
+        "confusion_pair": "positive -> neutral"
+      },
+      {
+        "index": 389,
+        "text": "According to preliminary information by the Finnish Forest Industries Federation , imports of roundwood to Finland increased to about 20 million m3 in 2005 , representing an increase of 15 % from 2004 .",
+        "true_label": "neutral",
+        "predicted_label": "positive",
+        "confidence": 0.9776,
+        "confusion_pair": "neutral -> positive"
+      },
+      {
+        "index": 244,
+        "text": "Operating profit for the 12-month period decreased from EUR9 .6 m while net sales increased from EUR69 .0 m , as compared to 2005 .",
+        "true_label": "neutral",
+        "predicted_label": "negative",
+        "confidence": 0.9764,
+        "confusion_pair": "neutral -> negative"
+      },
+      {
+        "index": 414,
+        "text": "It currently employs about 750 people and expects headcount to reach 1,000 by end of 2007 .",
+        "true_label": "positive",
+        "predicted_label": "neutral",
+        "confidence": 0.9743,
+        "confusion_pair": "positive -> neutral"
+      },
+      {
+        "index": 154,
+        "text": "Earnings per share EPS in the first quarter amounted to a loss of EUR0 .20 .",
+        "true_label": "neutral",
+        "predicted_label": "negative",
+        "confidence": 0.9724,
+        "confusion_pair": "neutral -> negative"
+      },
+      {
+        "index": 33,
+        "text": "I use natural fibers to make the clothes more comfortable , to allow your skin to breathe and to be eco-friendly .",
+        "true_label": "positive",
+        "predicted_label": "neutral",
+        "confidence": 0.9706,
+        "confusion_pair": "positive -> neutral"
+      },
+      {
+        "index": 248,
+        "text": "Jobs will not be transferred from Finland , however .",
+        "true_label": "positive",
+        "predicted_label": "neutral",
+        "confidence": 0.9627,
+        "confusion_pair": "positive -> neutral"
+      },
+      {
+        "index": 250,
+        "text": "As a result , the distribution companies will start to distribute , in addition to their current product offering , Shimano reels , rods and other Shimano fishing tackle products on an exclusive basis .",
+        "true_label": "positive",
+        "predicted_label": "neutral",
+        "confidence": 0.9572,
+        "confusion_pair": "positive -> neutral"
+      },
+      {
+        "index": 115,
+        "text": "The company also expects to sell its products in other Russian region .",
+        "true_label": "positive",
+        "predicted_label": "neutral",
+        "confidence": 0.9533,
+        "confusion_pair": "positive -> neutral"
+      },
+      {
+        "index": 112,
+        "text": "There are companies , which are ready to invest their own funds in this deal such as Rostelecom RTS : RTKM .",
+        "true_label": "positive",
+        "predicted_label": "neutral",
+        "confidence": 0.9346,
+        "confusion_pair": "positive -> neutral"
+      },
+      {
+        "index": 359,
+        "text": "The mill 's raw material need will increase by 100,000 m3 of wood .",
+        "true_label": "neutral",
+        "predicted_label": "positive",
+        "confidence": 0.9323,
+        "confusion_pair": "neutral -> positive"
+      },
+      {
+        "index": 240,
+        "text": "s already good position in the technical building services market in Ostrobothnia .",
+        "true_label": "neutral",
+        "predicted_label": "positive",
+        "confidence": 0.9322,
+        "confusion_pair": "neutral -> positive"
+      },
+      {
+        "index": 377,
+        "text": "7 March 2011 - Finnish IT company Digia Oyj HEL : DIG1V announced today an agreement with mobile-phone major Nokia Oyj HEL : NOK1V to acquire the commercial licensing and service business related to Nokia 's Qt technology .",
+        "true_label": "positive",
+        "predicted_label": "neutral",
+        "confidence": 0.9264,
+        "confusion_pair": "positive -> neutral"
+      },
+      {
+        "index": 25,
+        "text": "The goal is significant expansion in Finland and in the northern Baltic region .",
+        "true_label": "neutral",
+        "predicted_label": "positive",
+        "confidence": 0.9206,
+        "confusion_pair": "neutral -> positive"
+      },
+      {
+        "index": 263,
+        "text": "As a result , the Russia 's import restrictions on Finnish dairy companies will be canceled on 6 August 2010 .",
+        "true_label": "positive",
+        "predicted_label": "neutral",
+        "confidence": 0.9044,
+        "confusion_pair": "positive -> neutral"
+      }
+    ]
+  }
+}

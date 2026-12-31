@@ -1,22 +1,36 @@
-# .gitignore
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+build/
+dist/
 
-# 忽略所有資料
-data/
-data/*
-*.csv
+# Virtual environments
+.venv/
+venv/
+.env
+.finbert/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+
+# Data (exclude full/restricted datasets; keep docs and public sample data)
+data/archive/
+data/news_data/
+data/output/
+data/raw/
+data/processed/
 *.xlsx
 
-# 忽略模型權重檔
+# Model weights & training checkpoints
 models/
+checkpoints/
+my_finbert_model/
 *.bin
 *.pt
 *.pth
-
-# 忽略 Python 快取
-__pycache__/
-*.pyc
-.ipynb_checkpoints/
-
-# 忽略虛擬環境
-.env
-.finbert/
+*.safetensors

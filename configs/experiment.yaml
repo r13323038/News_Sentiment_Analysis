@@ -1,0 +1,47 @@
+experiment:
+  name: finbert_financial_sentiment
+  seed: 42
+
+data:
+  local_csv_path: data/archive/all_data.csv
+  hf_dataset_name: takala/financial_phrasebank
+  hf_dataset_config: sentences_50agree
+  train_ratio: 0.8
+  val_ratio: 0.1
+  test_ratio: 0.1
+  deduplicate_before_split: true
+
+model:
+  pretrained_name: ProsusAI/finbert
+  max_length: 128
+
+training:
+  num_train_epochs: 3
+  per_device_train_batch_size: 16
+  per_device_eval_batch_size: 32
+  learning_rate: 2.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  eval_strategy: epoch
+  save_strategy: epoch
+  metric_for_best_model: macro_f1
+  early_stopping_patience: 2
+  output_dir: models/finbert_sentiment
+
+inference:
+  batch_size: 32
+  max_length: 128
+
+market_analysis:
+  tickers:
+    QQQ: NASDAQ-100
+    SPY: S&P 500
+    DIA: Dow Jones
+    IWM: Russell 2000
+  market_close_hour_et: 16
+  timezone: America/New_York
+  return_type: log
+
+outputs:
+  metrics_dir: results/metrics
+  figures_dir: results/figures
