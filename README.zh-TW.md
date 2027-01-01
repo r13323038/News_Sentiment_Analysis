@@ -1,5 +1,9 @@
 # 使用 FinBERT 分析金融新聞情緒
 
+[![CI](https://github.com/r13323038/News_Sentiment_Analysis/actions/workflows/ci.yml/badge.svg)](https://github.com/r13323038/News_Sentiment_Analysis/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
+[![Code license: MIT](https://img.shields.io/badge/Code-MIT-green)](LICENSE)
+
 [English](README.md) · 繁體中文
 
 進一步微調 FinBERT 後，模型對哪一類語句的辨識能力有所改善？本研究比較四種英文金融文本情緒分類方法，並從情緒類別與標註者的一致程度兩個角度，分析微調前後的預測差異。
@@ -38,6 +42,8 @@ Majority baseline 將所有語句歸為訓練集中最常見的中立類別。�
 | Original FinBERT | 0.8926 | 0.8867 | 0.8601 | 0.8889 | 0.9111 |
 | Fine-tuned FinBERT | 0.9070 | 0.8997 | 0.8561 | 0.9120 | 0.9310 |
 
+![四種分類模型的準確率與 Macro F1 比較](results/figures/model_comparison.png)
+
 [完整評估結果](results/metrics/model_comparison.csv) · [各類別 F1 比較圖](results/figures/per_class_f1.png)
 
 ## 錯誤分析
@@ -73,6 +79,26 @@ Financial PhraseBank 依標註者的一致程度提供四個彼此重疊的子�
 
 [目前的 notebook](notebooks/04_analysis.ipynb) 已調整新聞與交易日的配對方式。原始新聞資料未收錄於本專案，歷史迴歸結果也未以新版程式重新估計。[歷史結果與交易日配對方法](docs/market-analysis.md)
 
+## 專案結構
+
+```text
+News_Sentiment_Analysis/
+├── configs/                  # 實驗參數設定檔（YAML）
+├── data/
+│   ├── README.md             # 資料格式與 Financial PhraseBank 說明
+│   └── sample/               # 快速推論測試用模擬新聞標題
+├── docs/
+│   ├── methodology.md        # 資料清理、切分與訓練流程說明
+│   └── market-analysis.md    # 早期 ETF 分析與交易日對齊說明
+├── notebooks/                # 探索性與歷史研究用 notebooks
+├── results/
+│   ├── figures/              # 模型比較、各類別 F1 與混淆矩陣圖表
+│   └── metrics/              # 資料統計、指標比較表與錯誤分析 JSON
+├── scripts/                  # CLI 執行腳本（run_experiments、predict、generate_figures）
+├── src/finbert_analysis/     # 模組化 Python 套件（資料、訓練、評估、推論）
+└── tests/                    # 單元測試（一致性分組、日期對齊、標籤與評估）
+```
+
 ## 執行方式
 
 在專案根目錄使用 Python 3.10 以上版本建立環境並執行測試。
@@ -107,3 +133,9 @@ python scripts/generate_figures.py
 訓練完成後，在新聞評分指令中改用 `--model models/finbert_sentiment` 即可載入微調後的模型。若只需評估兩個基準模型與原始 FinBERT，可在實驗指令加上 `--skip-finetune`。
 
 省略 `--phrasebank` 時，程式會優先讀取本機的 `data/archive/all_data.csv`。由於該 CSV 未記錄各句所屬的子集，使用本機 CSV 時會略過標註一致性分析。[資料格式說明](data/README.md)
+
+## 作者與授權
+
+**林于順（Yu-Shun Lin）** · [GitHub](https://github.com/r13323038) · [LinkedIn](https://www.linkedin.com/in/r13323038/)
+
+本專案的原創程式碼採用 [MIT 授權](LICENSE)。[Financial PhraseBank](https://huggingface.co/datasets/takala/financial_phrasebank)（Malo 等，2014）及錯誤分析中選錄的例句適用 [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)。[ProsusAI/finbert](https://huggingface.co/ProsusAI/finbert) 原始模型權重適用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。
